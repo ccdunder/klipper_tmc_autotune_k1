@@ -1,10 +1,5 @@
 #!/bin/sh
 
-yellow=`echo "\033[01;33m"`
-green=`echo "\033[01;32m"`
-red=`echo "\033[01;31m"`
-white=`echo "\033[m"`
-
 KLIPPER_PATH_K1_DEFAULT="/usr/share/klipper"
 KLIPPER_PATH=`curl localhost:7125/printer/info | jq -r .result.klipper_path`
 AUTOTUNETMC_PATH="/usr/data/klipper_tmc_autotune"
@@ -17,7 +12,7 @@ fi
 
 if [ x"$KLIPPER_PATH" == x"null" ]; then
     KLIPPER_PATH=KLIPPER_PATH_K1_DEFAULT
-    printf "${red} Falling back to default K1 klipper path: $KLIPPER_PATH ${white}\n"
+    printf "Falling back to default K1 klipper path: $KLIPPER_PATH \n"
 fi
 
 set -eu
@@ -32,6 +27,7 @@ function check_download {
         echo "[DOWNLOAD] Downloading Autotune TMC repository..."
         if git -C "${autotunedirname}" clone https://github.com/ccdunder/klipper_tmc_autotune.git $autotunebasename; then
             chmod +x "${AUTOTUNETMC_PATH}"/install.sh
+            chmod +x ${AUTOTUNETMC_PATH}/uninstall.sh
             printf "[DOWNLOAD] Download complete!\n\n"
         else
             echo "[ERROR] Download of Autotune TMC git repository failed!"
