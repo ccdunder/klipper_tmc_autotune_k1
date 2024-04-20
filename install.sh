@@ -1,6 +1,11 @@
 #!/bin/bash
+yellow=`echo "\033[01;33m"`
+green=`echo "\033[01;32m"`
+red=`echo "\033[01;31m"`
+white=`echo "\033[m"`
 
-KLIPPER_PATH="/usr/share/klipper"
+KLIPPER_PATH_K1_DEFAULT="/usr/share/klipper"
+KLIPPER_PATH=`curl localhost:7125/printer/info | jq -r .result.klipper_path`
 AUTOTUNETMC_PATH="/usr/data/klipper_tmc_autotune"
 
 if [[ -e ${KLIPPER_PATH}/klippy/plugins/ ]]; then
@@ -9,14 +14,17 @@ else
     KLIPPER_PLUGINS_PATH="${KLIPPER_PATH}/klippy/extras/"
 fi
 
+if [ x"$KLIPPER_PATH" == x"null" ]; then
+    KLIPPER_PATH=KLIPPER_PATH_K1_DEFAULT
+    printf "${red} Falling back to default K1 klipper path: $KLIPPER_PATH ${white}\n"
+fi
+
 set -eu
 export LC_ALL=C
 
-
 function preflight_checks {
-
-    if sudo systemctl list-units --full -all -t service --no-legend | grep -q 'klipper.service'; then
-        echo "[PRE-CHECK] Klipper service found!"
+    if ! [ -f /etc/init.d/S55klipper_service ]; then
+        printf "[PRE-CHECK] Klipper service found! Continuing...\n\n"
     else
         echo "[ERROR] Klipper service not found, please install Klipper first!"
         exit 1
@@ -59,7 +67,7 @@ function check_download {
 }
 
 function link_extension {
-    echo "[INSTALL] Linking extension to Klipper..."
+    echo "[INSTALL] Linking extension to Klipper: $KLIPPER_PATH ..."
 
     ln -srfn "${AUTOTUNETMC_PATH}/autotune_tmc.py" "${KLIPPER_PLUGINS_PATH}/autotune_tmc.py"
     ln -srfn "${AUTOTUNETMC_PATH}/motor_constants.py" "${KLIPPER_PLUGINS_PATH}/motor_constants.py"
@@ -68,7 +76,7 @@ function link_extension {
 
 function restart_klipper {
     echo "[POST-INSTALL] Restarting Klipper..."
-    sudo systemctl restart klipper
+    /etc/init.d/S55klipper_service restart
 }
 
 
