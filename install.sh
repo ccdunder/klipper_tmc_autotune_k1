@@ -23,30 +23,6 @@ fi
 set -eu
 export LC_ALL=C
 
-function preflight_checks {
-    if ! [ -f /etc/init.d/S55klipper_service ]; then
-        printf "[PRE-CHECK] Klipper service found! Continuing...\n\n"
-    else
-        echo "[ERROR] Klipper service not found, please install Klipper first!"
-    fi
-
-    # Try to determine the klippy virtual environment from the local Moonraker instance
-    KLIPPY_PYTHON_PATH=$(wget -qO- http://localhost:7125/printer/info | python -c 'import sys, json; print(json.load(sys.stdin)["result"]["python_path"])' 2>/dev/null || true)
-    # Fall back to the default location
-    KLIPPY_PYTHON_PATH=${KLIPPY_PYTHON_PATH:-"${HOME}/klippy-env/bin/python"}
-    # Get the major Python version
-    KLIPPY_PYTHON_VERSION=$("${KLIPPY_PYTHON_PATH}" -c 'import sys; print(sys.version_info.major)')
-
-    if [[ ${KLIPPY_PYTHON_VERSION} -lt 3 ]]; then
-        echo "[ERROR] Klipper must be using Python 3 - detected outdated Python 2"
-        exit 1
-    else
-        echo "[PRE-CHECK] Klipper is using Python 3!"
-    fi
-
-    printf "\n\n"
-}
-
 function check_download {
     local autotunedirname autotunebasename
     autotunedirname="$(dirname "${AUTOTUNETMC_PATH}")"
@@ -86,7 +62,6 @@ printf "======================================\n\n"
 
 
 # Run steps
-preflight_checks
 check_download
 link_extension
 restart_klipper
