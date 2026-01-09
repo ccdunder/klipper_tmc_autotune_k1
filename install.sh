@@ -4,18 +4,29 @@ KLIPPER_PATH_K1_DEFAULT="/usr/share/klipper"
 KLIPPER_PATH=`curl localhost:7125/printer/info | jq -r .result.klipper_path`
 AUTOTUNETMC_PATH="/usr/data/klipper_tmc_autotune"
 
+if [[ -e ${KLIPPER_PATH}/klippy/plugins/ ]]; then
+    KLIPPER_PLUGINS_PATH="${KLIPPER_PATH}/klippy/plugins/"
+else
+    KLIPPER_PLUGINS_PATH="${KLIPPER_PATH}/klippy/extras/"
+fi
+
+if [ x"$KLIPPER_PATH" == x"null" ]; then
+    KLIPPER_PATH=KLIPPER_PATH_K1_DEFAULT
+    printf "Falling back to default K1 klipper path: $KLIPPER_PATH \n"
+fi
+
 set -eu
 export LC_ALL=C
 
 function check_download {
     local autotunedirname autotunebasename
-    autotunedirname="$(dirname ${AUTOTUNETMC_PATH})"
-    autotunebasename="$(basename ${AUTOTUNETMC_PATH})"
+    autotunedirname="$(dirname "${AUTOTUNETMC_PATH}")"
+    autotunebasename="$(basename "${AUTOTUNETMC_PATH}")"
 
     if [ ! -d "${AUTOTUNETMC_PATH}" ]; then
         echo "[DOWNLOAD] Downloading Autotune TMC repository..."
-        if git -C $autotunedirname clone https://github.com/evgarthub/klipper_tmc_autotune_k1.git $autotunebasename; then
-            chmod +x ${AUTOTUNETMC_PATH}/install.sh
+        if git -C "${autotunedirname}" clone https://github.com/ccdunder/klipper_tmc_autotune.git $autotunebasename; then
+            chmod +x "${AUTOTUNETMC_PATH}"/install.sh
             chmod +x ${AUTOTUNETMC_PATH}/uninstall.sh
             printf "[DOWNLOAD] Download complete!\n\n"
         else
@@ -28,18 +39,11 @@ function check_download {
 }
 
 function link_extension {
-    echo "[INSTALL] Linking extension to Klipper..."
+    echo "[INSTALL] Linking extension to Klipper: $KLIPPER_PATH ..."
 
-    if [ x"$KLIPPER_PATH" == x"null" ]; then
-        KLIPPER_PATH=KLIPPER_PATH_K1_DEFAULT
-        printf "Falling back to default klipper path: $KLIPPER_PATH\n"
-    fi
-
-    printf "Found klipper path: $KLIPPER_PATH\n"
-
-    ln -sf "${AUTOTUNETMC_PATH}/autotune_tmc.py" "${KLIPPER_PATH}/klippy/extras/autotune_tmc.py"
-    ln -sf "${AUTOTUNETMC_PATH}/motor_constants.py" "${KLIPPER_PATH}/klippy/extras/motor_constants.py"
-    ln -sf "${AUTOTUNETMC_PATH}/motor_database.cfg" "${KLIPPER_PATH}/klippy/extras/motor_database.cfg"
+    ln -srfn "${AUTOTUNETMC_PATH}/autotune_tmc.py" "${KLIPPER_PLUGINS_PATH}/autotune_tmc.py"
+    ln -srfn "${AUTOTUNETMC_PATH}/motor_constants.py" "${KLIPPER_PLUGINS_PATH}/motor_constants.py"
+    ln -srfn "${AUTOTUNETMC_PATH}/motor_database.cfg" "${KLIPPER_PLUGINS_PATH}/motor_database.cfg"
 }
 
 function restart_klipper {
